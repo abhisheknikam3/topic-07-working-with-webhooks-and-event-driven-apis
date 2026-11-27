@@ -1,0 +1,182 @@
+{
+  "name": "N8N Lead Webhook Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "receive-leads",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "e7a07001-0001-4000-8000-000000000001",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        160,
+        300
+      ],
+      "webhookId": "e7a07001-0001-4000-8000-000000000001",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "webhook_header_auth_secret",
+          "name": "X-Webhook-Signature"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "7a070001-0001-4000-8000-000000000001",
+              "leftValue": "={{ $json.headers['x-webhook-signature'] }}",
+              "rightValue": "my_shared_signing_secret_9988",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e7a07001-0002-4000-8000-000000000002",
+      "name": "Verify Webhook Signature",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        400,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "fields": {
+          "values": [
+            {
+              "name": "leadId",
+              "stringValue": "={{ $json.body.leadId }}"
+            },
+            {
+              "name": "leadName",
+              "stringValue": "={{ $json.body.name }}"
+            },
+            {
+              "name": "leadEmail",
+              "stringValue": "={{ $json.body.email }}"
+            },
+            {
+              "name": "signatureVerified",
+              "type": "boolean",
+              "booleanValue": true
+            },
+            {
+              "name": "receivedAt",
+              "stringValue": "={{ $now.toISOString() }}"
+            },
+            {
+              "name": "status",
+              "stringValue": "LEAD_CAPTURED_AND_VERIFIED"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e7a07001-0003-4000-8000-000000000003",
+      "name": "Process Lead Metadata",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        640,
+        220
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "e7a07001-0004-4000-8000-000000000004",
+      "name": "Reject Unauthorized (No-Op)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        640,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Verify Webhook Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Webhook Signature": {
+      "main": [
+        [
+          {
+            "node": "Process Lead Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Unauthorized (No-Op)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "Webhook Trigger": [
+      {
+        "json": {
+          "headers": {
+            "host": "a1b2-34-56-78.ngrok-free.app",
+            "content-type": "application/json",
+            "x-webhook-signature": "my_shared_signing_secret_9988",
+            "user-agent": "PostmanRuntime/7.43.0"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "leadId": "L-5544",
+            "name": "David Brown",
+            "email": "david@example.com"
+          },
+          "webhookUrl": "https://a1b2-34-56-78.ngrok-free.app/webhook/receive-leads",
+          "executionMode": "production"
+        }
+      }
+    ],
+    "Process Lead Metadata": [
+      {
+        "json": {
+          "leadId": "L-5544",
+          "leadName": "David Brown",
+          "leadEmail": "david@example.com",
+          "signatureVerified": true,
+          "receivedAt": "2026-11-27T09:59:38.000Z",
+          "status": "LEAD_CAPTURED_AND_VERIFIED"
+        }
+      }
+    ]
+  }
+}
